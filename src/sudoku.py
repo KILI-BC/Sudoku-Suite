@@ -86,6 +86,14 @@ class Board:
                     return False
         return True
 
+    def count_nonzero_fields(self):
+        cnt = 0
+        for line in self:
+            for item in line:
+                if item != 0:
+                    cnt += 1
+        return cnt
+
     def solve(self, solutions=[], depth=0, rand=False, max_solutions=-1) -> int:
         """
         returns the amount of distinct solutions for a given board and fills copies of them to the solutions-array
@@ -96,6 +104,7 @@ class Board:
 
         if *max_solutions!=-1* it returns at most max_solutions solutions
         """
+
         if not self.is_valid():
             return 0
 
@@ -106,21 +115,27 @@ class Board:
         y = depth // 9
         x = depth % 9
 
-        # print(f"x:{x},y:{y}")
-
         if self[y][x] != 0:
             return self.solve(solutions, depth=depth + 1, max_solutions=max_solutions)
+
         insert_nums = list(range(1, 10))
         if rand:
             random.shuffle(insert_nums)
         cnt = 0
         for i in insert_nums:
             self[y][x] = i
-            cnt += self.solve(
-                solutions=solutions, depth=depth + 1, max_solutions=max_solutions - cnt
-            )
-            if max_solutions != -1 and cnt >= max_solutions:
-                break
+            if max_solutions == -1:
+                cnt += self.solve(
+                    solutions, depth=depth + 1, max_solutions=max_solutions
+                )
+            else:
+                cnt += self.solve(
+                    solutions=solutions,
+                    depth=depth + 1,
+                    max_solutions=max_solutions - cnt,
+                )
+                if cnt >= max_solutions:
+                    break
         self[y][x] = 0
         return cnt
 
@@ -185,23 +200,32 @@ class Board:
         return ret
 
 
-def generate_board_with_solution():
+def generate_board_with_solution(min_hints=40):
     print("generating...")
     solution = []
-    Board().solve(solution, rand=True, max_solutions=1)
+    Board().solve(solutions=solution, rand=True, max_solutions=1)
+    print("done!\neliminating fields...")
+    # raise ValueError
     solution = solution[0]
     board = solution.copy()
     # print(solution)
-    for i in range(90):
-        x = random.randint(0, 8)
-        y = random.randint(0, 8)
-        # print(y, x)
-        if board[y][x] == 0:
-            continue
+    lst = []
+    for i in range(9):
+        for j in range(9):
+            lst += [[i, j]]
+    random.shuffle(lst)
+
+    for i in range(81):
+        nzf = board.count_nonzero_fields()
+        print(nzf)
+        if nzf <= min_hints:
+            break
+        x, y = lst[i]
         mem = board[y][x]
         board[y][x] = 0
-        if board.solve() != 1:
+        if board.solve(max_solutions=2) != 1:
             board[y][x] = mem
+
     print("done!")
     return [board, solution]
 
