@@ -1,184 +1,197 @@
 import random
 
 
-def solve(board, solutions=[], depth=0, rand=False, max_solutions=-1) -> int:
-    """
-    returns the amount of distinct solutions for a given board and fills copies of them to the solutions-array
+class Board:
+    def __init__(self, filename="board_empty.txt"):
+        self._board = []
+        with open(filename) as f:
+            for line in f:
+                self._board += [[int(s) for s in line.split()]]
 
-    *depth* keeps track of the recursion depth
+    def __getitem__(self, index):
+        return self._board[index]
 
-    rand determines wether the numbers are tried in random or sequential order
+    def __setitem__(self, index, value):
+        self._board[index] = value
 
-    if *max_solutions!=-1* it returns at most max_solutions solutions
-    """
-    # print_board(board)
-    if not is_valid(board):
-        return 0
+    def __len__(self):
+        return 9
 
-    if depth >= 81:
-        # print_board(board)
-        solutions += [copy_board(board)]
-        return 1
-
-    y = depth // 9
-    x = depth % 9
-
-    # print(f"x:{x},y:{y}")
-
-    if board[y][x] != 0:
-        return solve(board, solutions, depth=depth + 1, max_solutions=max_solutions)
-    insert_nums = list(range(1, 10))
-    if rand:
-        random.shuffle(insert_nums)
-    cnt = 0
-    for i in insert_nums:
-        board[y][x] = i
-        cnt += solve(
-            board, solutions, depth=depth + 1, max_solutions=max_solutions - cnt
-        )
-        if max_solutions != -1 and cnt >= max_solutions:
-            break
-    board[y][x] = 0
-    return cnt
-
-
-def is_valid(board):
-    # horizontals
-    for line in board:
-        if contains_duplicates(line):
+    def __eq__(self, other):
+        if not isinstance(other, Board):
             return False
-
-    # verticals
-    for x in range(9):
-        lst = []
         for y in range(9):
-            lst += [board[y][x]]
-        if contains_duplicates(lst):
+            for x in range(9):
+                if self._board[y][x] != other._board[y][x]:
+                    return False
+        return True
+
+    def __iter__(self):
+        self._index = 0
+        return self
+
+    def __next__(self):
+        if self._index < len(self):
+            value = self._board[self._index]
+            self._index += 1
+            return value
+        else:
+            raise StopIteration
+
+    def __str__(self):
+        return self.str_rep()
+
+    def __repr__(self):
+        return self.str_rep(indices=True)
+
+    def copy(self):
+        board_cpy = Board()
+        for y in range(len(self)):
+            new_line = []
+            for item in self[y]:
+                new_line += [item]
+            board_cpy[y] = new_line
+        return board_cpy
+
+    def is_valid(self):
+        def contains_duplicates(lst):
+            # print(lst)
+            for i in range(1, 10):
+                # print(i)
+                if lst.count(i) > 1:
+                    return True
             return False
 
-    # blocks
-    for x in range(0, 9, 3):
-        for y in range(0, 9, 3):
+        # horizontals
+        for line in self:
+            if contains_duplicates(line):
+                return False
+
+        # verticals
+        for x in range(9):
             lst = []
-            for x_shft in range(3):
-                for y_shft in range(3):
-                    lst += [board[y + y_shft][x + x_shft]]
+            for y in range(9):
+                lst += [self[y][x]]
             if contains_duplicates(lst):
                 return False
-    return True
+
+        # blocks
+        for x in range(0, 9, 3):
+            for y in range(0, 9, 3):
+                lst = []
+                for x_shft in range(3):
+                    for y_shft in range(3):
+                        lst += [self[y + y_shft][x + x_shft]]
+                if contains_duplicates(lst):
+                    return False
+        return True
+
+    def solve(self, solutions=[], depth=0, rand=False, max_solutions=-1) -> int:
+        """
+        returns the amount of distinct solutions for a given board and fills copies of them to the solutions-array
+
+        *depth* keeps track of the recursion depth
+
+        rand determines wether the numbers are tried in random or sequential order
+
+        if *max_solutions!=-1* it returns at most max_solutions solutions
+        """
+        if not self.is_valid():
+            return 0
+
+        if depth >= 81:
+            solutions += [self.copy()]
+            return 1
+
+        y = depth // 9
+        x = depth % 9
+
+        # print(f"x:{x},y:{y}")
+
+        if self[y][x] != 0:
+            return self.solve(solutions, depth=depth + 1, max_solutions=max_solutions)
+        insert_nums = list(range(1, 10))
+        if rand:
+            random.shuffle(insert_nums)
+        cnt = 0
+        for i in insert_nums:
+            self[y][x] = i
+            cnt += self.solve(
+                solutions=solutions, depth=depth + 1, max_solutions=max_solutions - cnt
+            )
+            if max_solutions != -1 and cnt >= max_solutions:
+                break
+        self[y][x] = 0
+        return cnt
+
+    def str_rep(self, indices=False, colors=False):
+        def grid_line():
+            s = ("  " if indices else "") + "+"
+            for i in range(3):
+                s += "-" * 7 + "+"
+            return s + "\n"
+
+        def get_color(i):
+            s = ""
+            match (i):
+                case 1:
+                    s = "\033[91m"
+                case 2:
+                    s = "\033[38;5;214m"
+                case 3:
+                    s = "\033[93m"
+                case 4:
+                    s = "\033[92m"
+                case 5:
+                    s = "\033[96m"
+                case 6:
+                    s = "\033[38;5;110m"
+                case 7:
+                    s = "\033[94m"
+                case 8:
+                    s = "\033[35m"
+                case 9:
+                    s = "\033[38;5;206m"
+                case _:
+                    s = "\033[00m"
+            return s
+
+        def indices_line():
+            s = " "
+            for i in range(9):
+                if i % 3 == 0:
+                    s += "  "
+                s += " " + str(i + 1)
+            return s + "\n"
+
+        ret = ""
+        if indices:
+            ret += indices_line()
+        for y in range(9):
+            if y % 3 == 0:
+                ret += grid_line()
+            # l = board[y]
+            ret += str(y + 1) + " " if indices else ""
+            for x in range(9):
+                if x % 3 == 0:
+                    ret += "| "
+                ret += get_color(self[y][x]) if colors else ""
+                ret += str(self[y][x])
+                ret += get_color(-1) if colors else ""
+                ret += " "
+            ret += "|"
+            ret += "\n"
+        ret += grid_line()
+        return ret
 
 
-def contains_duplicates(lst):
-    # print(lst)
-    for i in range(1, 10):
-        # print(i)
-        if lst.count(i) > 1:
-            return True
-    return False
-
-
-def read_board(filepath="board_test.txt"):
-    board = []
-    with open(filepath) as f:
-        for line in f:
-            board += [[int(s) for s in line.split()]]
-        return board
-
-
-def copy_board(board):
-    board_cpy = []
-    for line in board:
-        new_line = []
-        for item in line:
-            new_line += [item]
-        board_cpy += [new_line]
-    return board_cpy
-
-
-def empty_board():
-    return read_board("board_empty.txt")
-
-
-def equals_board(b1, b2):
-    for y in range(9):
-        for x in range(9):
-            if b1[y][x] != b2[y][x]:
-                return False
-    return True
-
-
-def print_board(board, indices=False, colors=False):
-    def print_grid_line():
-        print(
-            ("  " if indices else "")
-            + "+"
-            + "-" * 7
-            + "+"
-            + "-" * 7
-            + "+"
-            + "-" * 7
-            + "+"
-        )
-
-    def get_color(i):
-        s = ""
-        match (i):
-            case 1:
-                s = "\033[91m"
-            case 2:
-                s = "\033[38;5;214m"
-            case 3:
-                s = "\033[93m"
-            case 4:
-                s = "\033[92m"
-            case 5:
-                s = "\033[96m"
-            case 6:
-                s = "\033[38;5;110m"
-            case 7:
-                s = "\033[94m"
-            case 8:
-                s = "\033[35m"
-            case 9:
-                s = "\033[38;5;206m"
-            case _:
-                s = "\033[00m"
-        return s
-
-    def print_indices_line():
-        s = " "
-        for i in range(9):
-            if i % 3 == 0:
-                s += "  "
-            s += " " + str(i + 1)
-        print(s)
-
-    if indices:
-        print_indices_line()
-    for y in range(9):
-        if y % 3 == 0:
-            print_grid_line()
-        # l = board[y]
-        s = str(y + 1) + " " if indices else ""
-        for x in range(9):
-            if x % 3 == 0:
-                s += "| "
-            s += get_color(board[y][x]) if colors else ""
-            s += str(board[y][x])
-            s += get_color(-1) if colors else ""
-            s += " "
-
-        s += "|"
-        print(s)
-    print_grid_line()
-
-
-def generate_board():
+def generate_board_with_solution():
     print("generating...")
     solution = []
-    solve(empty_board(), solution, rand=True, max_solutions=1)
+    Board().solve(solution, rand=True, max_solutions=1)
     solution = solution[0]
-    board = copy_board(solution)
+    board = solution.copy()
+    # print(solution)
     for i in range(90):
         x = random.randint(0, 8)
         y = random.randint(0, 8)
@@ -187,18 +200,18 @@ def generate_board():
             continue
         mem = board[y][x]
         board[y][x] = 0
-        if solve(board) != 1:
+        if board.solve() != 1:
             board[y][x] = mem
     print("done!")
     return [board, solution]
 
 
 def play():
-    board, solution = generate_board()
+    board, solution = generate_board_with_solution()
 
-    while not equals_board(board, solution):
+    while not (board == solution):
         print("")
-        print_board(board, indices=True, colors=True)
+        print(board.str_rep(indices=True, colors=True))
         while True:
             print("")
             guess = input("enter guess (y x number):")
@@ -238,11 +251,9 @@ def play():
             continue
         board[guess[0] - 1][guess[1] - 1] = guess[2]
     print("")
-    print_board(board, indices=True, colors=True)
+    print(board.str_rep(indices=True, colors=True))
     print("congrats")
-    # print_board(solution, colors=True)
 
 
-play()
-# solutions = []
-# print_board(board)
+if __name__ == "__main__":
+    play()
