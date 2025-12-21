@@ -191,7 +191,7 @@ class Board:
                 if x % 3 == 0:
                     ret += "| "
                 ret += get_color(self[y][x]) if colors else ""
-                ret += str(self[y][x])
+                ret += str(self[y][x]) if self[y][x] != 0 else " "
                 ret += get_color(-1) if colors else ""
                 ret += " "
             ret += "|"
@@ -200,7 +200,7 @@ class Board:
         return ret
 
 
-def generate_board_with_solution(min_hints=40):
+def generate_board_with_solution(min_hints=30):
     print("generating...")
     solution = []
     Board().solve(solutions=solution, rand=True, max_solutions=1)
