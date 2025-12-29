@@ -1,13 +1,13 @@
 # Sudoku-Suite
 ### A Python suite to generate and solve sudoku games of the regular 9x9 size in the command line
 ## What exactly is Sudoku-Suite?
-This project is intended to be used togenerate a solvable sudoku and let the user solve it.
-## How to runn Sorting-Suite
+This project is intended to be used to generate a solvable sudoku and let the user solve it.
+## How to run Sorting-Suite
 To execute the project simply fork it to a local drive and execute it with the following command:
 ```
 python3 sudoku.py
 ```
-A uniquely solvable sudocu is generated and shown. To enter a guess in the following format:
+A uniquely solvable sudoku is generated and shown. To enter a guess in the following format:
 ```
 <y coordinate> <x coordinate> <guessed cell value>
 ```
@@ -25,4 +25,4 @@ for a hint(a random filled out field). If the guess is correct, the cell is now 
 Contribution to this project is not possible at the current point in time.
 
 ## Known Issues
-None. If you find some feel free to report them [here](https://github.com/KILI-BC/Sudoku-Suite/issues). I might fix them if I get arround to it.
+None. If you find some feel free to report them [here](https://github.com/KILI-BC/Sudoku-Suite/issues). I might fix them if I get around to it.
